@@ -93,7 +93,10 @@ def upsert_jobs(jobs: Sequence[Job], conn: Any | None = None) -> IngestStats:
                     stats.unchanged += 1
                 else:
                     stats.updated += 1
-                active.execute(_UPSERT_SQL, _row(job))
+            # executemany pipelines the round trips; per-row execute was the
+            # slowest part of the first full ingest.
+            with active.cursor() as cur:
+                cur.executemany(_UPSERT_SQL, [_row(job) for job in chunk])
             if owned:
                 active.commit()
     finally:

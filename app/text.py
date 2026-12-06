@@ -44,9 +44,9 @@ INDIA_MARKERS = (
     "bhubaneswar",
     "vizag",
     "visakhapatnam",
-    "remote - india",
-    "remote (india)",
 )
+
+INDIA_RE = re.compile(r"\b(" + "|".join(re.escape(m) for m in INDIA_MARKERS) + r")\b", re.I)
 
 US_MARKERS = (
     "united states",
@@ -63,6 +63,7 @@ US_MARKERS = (
     "bay area",
     "palo alto",
     "mountain view",
+    "indianapolis",
 )
 
 _SENIORITY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -144,13 +145,15 @@ def detect_remote(location: str | None, description: str = "", title: str = "") 
 
 
 def detect_country(location: str | None, remote: bool, description: str = "") -> str | None:
-    hay = (location or "").lower()
-    if not hay:
-        hay = description[:500].lower()
-    if any(marker in hay for marker in INDIA_MARKERS):
+    loc = (location or "").strip().lower()
+    if INDIA_RE.search(loc):
         return "IN"
-    if any(marker in hay for marker in US_MARKERS):
+    if any(marker in loc for marker in US_MARKERS):
         return "US"
+    if not loc:
+        # No location: only use description when it clearly names India.
+        if INDIA_RE.search(description[:600]):
+            return "IN"
     if remote:
         return "REMOTE"
     return None

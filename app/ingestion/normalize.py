@@ -17,6 +17,7 @@ from app.text import (
 )
 
 MAX_DESCRIPTION_CHARS = 12_000
+MAX_RAW_HTML_CHARS = 60_000
 MIN_DESCRIPTION_CHARS = 80
 
 BAD_COMPANIES = {"unknown", "n/a", "na", "", "-"}
@@ -28,7 +29,8 @@ def normalize(raw: RawJob) -> Job | None:
     if not title:
         return None
 
-    description = strip_html(raw.description_raw)[:MAX_DESCRIPTION_CHARS]
+    # Bound HTML parsing cost: descriptions are truncated to 12k chars anyway.
+    description = strip_html(raw.description_raw[:MAX_RAW_HTML_CHARS])[:MAX_DESCRIPTION_CHARS]
     if len(description) < MIN_DESCRIPTION_CHARS:
         return None
 

@@ -25,37 +25,33 @@ def main() -> None:
         """
     )
     by_source = fetch_all(
-        "select source, count(*) as n, count(embedding) as embedded from jobs group by source order by n desc"
+        "select source, count(*) as n, count(embedding) as embedded "
+        "from jobs group by source order by n desc"
     )
     by_seniority = fetch_all(
         "select seniority, count(*) as n from jobs group by seniority order by n desc"
     )
     by_country = fetch_all(
-        "select coalesce(country,'UNKNOWN') as country, count(*) as n from jobs group by country order by n desc limit 8"
+        "select coalesce(country,'UNKNOWN') as country, count(*) as n "
+        "from jobs group by country order by n desc limit 8"
     )
-    top_skills = fetch_one(
-        """
-        select skill, count(*) as n
-        from jobs, unnest(skills) as skill
-        group by skill order by n desc limit 15
-        """
+    top_skills = fetch_all(
+        "select skill, count(*) as n from jobs, unnest(skills) as skill "
+        "group by skill order by n desc limit 15"
     )
-    skills_list = fetch_all(
-        """
-        select skill, count(*) as n
-        from jobs, unnest(skills) as skill
-        group by skill order by n desc limit 15
-        """
+    print(
+        json.dumps(
+            {
+                "totals": totals,
+                "by_source": by_source,
+                "by_seniority": by_seniority,
+                "by_country": by_country,
+                "top_skills": top_skills,
+            },
+            indent=2,
+            default=str,
+        )
     )
-    out = {
-        "totals": totals,
-        "by_source": by_source,
-        "by_seniority": by_seniority,
-        "by_country": by_country,
-        "top_skills": skills_list,
-        "top_skill": top_skills,
-    }
-    print(json.dumps(out, indent=2, default=str))
     close_pool()
 
 

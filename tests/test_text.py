@@ -50,6 +50,10 @@ def test_remote_and_country_detection() -> None:
     assert detect_country("Bengaluru, India", remote=False) == "IN"
     assert detect_country("Remote", remote=True) == "REMOTE"
     assert detect_country("San Francisco, CA", remote=False) == "US"
+    # "India" inside "Indianapolis" must not be treated as India.
+    assert detect_country("Indianapolis, IN", remote=False) == "US"
+    assert detect_country("Bengaluru", remote=False) == "IN"
+    assert detect_country(None, remote=True, description="Remote anywhere") == "REMOTE"
 
 
 def test_skill_extraction_is_canonical_and_ordered() -> None:

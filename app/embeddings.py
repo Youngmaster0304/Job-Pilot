@@ -82,10 +82,11 @@ def embed_missing_jobs(limit: int | None = None, batch_size: int | None = None) 
             if not rows:
                 break
             vectors = embedder.embed_documents([job_embedding_text(row) for row in rows])
-            conn.executemany(
-                "update jobs set embedding = %s::vector where id = %s",
-                [(to_vector_literal(vec), row["id"]) for vec, row in zip(vectors, rows, strict=True)],
-            )
+            with conn.cursor() as cur:
+                cur.executemany(
+                    "update jobs set embedding = %s::vector where id = %s",
+                    [(to_vector_literal(vec), row["id"]) for vec, row in zip(vectors, rows, strict=True)],
+                )
             conn.commit()
         total += len(rows)
         if total % (batch_size * 5) == 0 or len(rows) < batch_size:

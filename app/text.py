@@ -157,29 +157,40 @@ def detect_country(location: str | None, remote: bool, description: str = "") ->
 
 
 @lru_cache(maxsize=1)
-def _skill_index() -> tuple[dict[str, list[re.Pattern[str]]], dict[str, str]]:
+def _skill_index() -> tuple[dict[str, list[re.Pattern[str]]], dict[str, list[str]]]:
     path = REPO_ROOT / "config" / "skills.yaml"
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["skills"]
     patterns: dict[str, list[re.Pattern[str]]] = {}
-    canonical: dict[str, str] = {}
+    markers: dict[str, list[str]] = {}
     for canonical_name, aliases in data.items():
-        canonical[canonical_name] = canonical_name
         compiled = []
+        plain = []
         for alias in aliases or []:
-            escaped = re.escape(alias.lower())
+            lowered = alias.lower()
+            plain.append(lowered)
+            escaped = re.escape(lowered)
             # Word-ish boundaries that still work for c++, c, ci/cd, node.js.
             compiled.append(re.compile(rf"(?<![\w+]){escaped}(?![\w+])", re.I))
         patterns[canonical_name] = compiled
-    return patterns, canonical
+        markers[canonical_name] = plain
+    return patterns, markers
 
 
 def extract_skills(text: str, limit: int = 30) -> list[str]:
-    """Return canonical skills found in text, most-specific first (stable order)."""
+    """Return canonical skills found in text.
+
+    Two-stage: cheap lowercase substring prefilter, then word-boundary regex.
+    The naive version ran ~100 regexes over every full description and dominated
+    ingestion time; the prefilter skips almost all of them.
+    """
     if not text:
         return []
-    patterns, _ = _skill_index()
+    patterns, markers = _skill_index()
+    haystack = text.lower()
     found: list[str] = []
     for name, pats in patterns.items():
+        if not any(marker in haystack for marker in markers[name]):
+            continue
         if any(p.search(text) for p in pats):
             found.append(name)
     # Drop `c` if `cpp` matched (avoid noise from "c" in prose).

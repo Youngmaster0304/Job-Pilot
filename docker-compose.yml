@@ -28,7 +28,8 @@ services:
     environment:
       DATABASE_URL: postgresql://jobpilot:jobpilot@db:5432/jobpilot
     ports:
-      - "8000:8000"
+      # 8000 is commonly taken; override with API_PORT if needed.
+      - "${API_PORT:-8011}:8000"
     depends_on:
       db:
         condition: service_healthy

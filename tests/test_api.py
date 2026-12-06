@@ -47,10 +47,13 @@ def test_search_returns_typed_payload(monkeypatch) -> None:
 
     def fake_search(q, filters=None, k=10, mode="hybrid", with_debug=True):  # noqa: ANN001
         assert filters is not None and filters.country == "IN"
+        assert filters.location_contains == "Bengaluru"
         return SearchResponse(query=q, k=k, total=1, took_ms=1.2, results=[hit], mode="hybrid")
 
     monkeypatch.setattr(api, "search", fake_search)
-    response = client.get("/search", params={"q": "ml intern", "country": "in"})
+    response = client.get(
+        "/search", params={"q": "ml intern", "country": "in", "location": "Bengaluru"}
+    )
     assert response.status_code == 200
     body = response.json()
     assert body["results"][0]["title"] == "ML Intern"

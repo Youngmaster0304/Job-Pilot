@@ -22,6 +22,15 @@ def test_rrf_rejects_bad_k() -> None:
         rrf_fuse([["a"]], k=0)
 
 
+def test_rrf_weights_shift_ranking() -> None:
+    # Equal weights tie; down-weighting the FTS list lets dense-only doc win.
+    assert rrf_rank([["a"], ["b"]], weights=[1.0, 1.0])[0][0] == "a"
+    weighted = rrf_rank([["a"], ["b"]], weights=[0.25, 1.0])
+    assert weighted[0][0] == "b"
+    with pytest.raises(ValueError):
+        rrf_rank([["a"]], weights=[1.0, 2.0])
+
+
 def test_dcg_hand_computed() -> None:
     # grades [2, 0, 1] -> 3/log2(2) + 0 + 1/log2(4) = 3 + 0.5
     assert dcg([2, 0, 1], 3) == pytest.approx(3.5)

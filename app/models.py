@@ -53,6 +53,7 @@ class SearchFilters(BaseModel):
     country: str | None = None
     remote: bool | None = None
     seniority: list[Seniority] | None = None
+    location_contains: str | None = None
     posted_within_days: int | None = Field(default=None, ge=1, le=365)
     include_closed: bool = False
 

@@ -16,8 +16,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Preload the embedding model so cold starts do not download 90 MB at request time.
-RUN python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BAAI/bge-small-en-v1.5')"
+# Preload the embedding model so cold starts do not download ~90 MB at request time.
+RUN mkdir -p /home/app/.cache/huggingface \
+    && python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BAAI/bge-small-en-v1.5')"
 
 COPY app ./app
 COPY sql ./sql

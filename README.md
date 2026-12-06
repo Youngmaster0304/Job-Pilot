@@ -1,4 +1,4 @@
-# JobPilot
+﻿# JobPilot
 
 Agentic job search and recommendation for **AI/ML/software internships and entry-level roles for Indian students**.
 Hybrid retrieval (Postgres FTS + pgvector), local embeddings, and an LLM layer on free-tier providers only.
@@ -24,7 +24,8 @@ Hybrid retrieval (Postgres FTS + pgvector), local embeddings, and an LLM layer o
    └───────────────┬─────────────────────────────┬───────────────┘
                    │                             │
         FTS top-100 (ts_rank_cd)      dense top-100 (cosine)
-                   └──────────── RRF(k=60) ──────┘
+                   └──── weighted RRF(k=60) ─────┘
+                         fts=0.25 dense=1.0
                                      │
                               FastAPI /search
                                      │
@@ -53,8 +54,8 @@ uvicorn app.api.main:app --reload                 # http://localhost:8000/docs
 Search:
 
 ```bash
-curl "http://localhost:8000/search?q=python%20ml%20internship&country=IN&k=10&debug=true"
-curl "http://localhost:8000/stats"
+curl "http://localhost:8011/search?q=python%20ml%20internship&country=IN&k=10&debug=true"
+curl "http://localhost:8011/stats"
 ```
 
 Eval:
@@ -68,7 +69,7 @@ Docker (API + DB):
 
 ```bash
 docker compose up -d --build
-curl http://localhost:8000/ready
+curl http://localhost:8011/ready
 ```
 
 ## API
@@ -95,7 +96,30 @@ No scraping of LinkedIn, Naukri, Internshala or any site that forbids it. Board 
 
 ## Eval
 
-<!-- PHASE1_METRICS -->
+Measured on **2026-12-06** with 60 auto-drafted queries (labels are heuristic
+and flagged `needs_review=true`; treat as provisional until human review).
+
+Corpus: 11,676 jobs, all embedded — Greenhouse 8,184 · Ashby 2,057 · Lever 1,324 ·
+HN Who's Hiring 111. 530 are India-located and 747 are intern/entry level.
+
+| mode | nDCG@10 | Recall@10 | Recall@50 | MRR | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|
+| FTS (`ts_rank_cd`) | 0.2259 | 0.1546 | 0.1546 | 0.3352 | 11 | 504 |
+| Dense (pgvector cosine) | 0.4863 | 0.4041 | 0.4041 | 0.5511 | 80 | 150 |
+| **Hybrid (weighted RRF)** | **0.4988** | **0.4147** | **0.4147** | **0.5681** | 106 | 768 |
+
+What was measured, in order:
+1. Equal-weight RRF: nDCG@10 0.3877 — **worse than dense**, because weak FTS
+   candidates diluted the fusion.
+2. Weight sweep (`scripts/sweep_fusion.py`): FTS 0.25 / dense 1.0 was the best
+   stable setting, nDCG@10 0.4988 at candidate_k=100.
+3. The `ORDER BY distance, id` tiebreak forced a sequential scan (~200 ms).
+   Dropping it restored the HNSW index (~5 ms query time; dense p50 fell from
+   ~270 ms to ~80 ms including query embedding).
+
+Caveats: labels are pooled from FTS top-20 + dense top-20, so unjudged docs
+count as 0; FTS p95 includes the prefix-OR fallback for stopword-only queries.
+Full run: `eval/results/retrieval_20261206T090450Z.md`.
 
 ## Known limitations
 

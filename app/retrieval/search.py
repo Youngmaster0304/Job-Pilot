@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import re
 import time
+from functools import lru_cache
 from typing import Any, Literal
 
 from app.config import get_settings
 from app.db import connection, to_vector_literal
-from app.embeddings import Embedder
+from app.embeddings import Embedder, get_embedder
 from app.models import JobHit, SearchFilters, SearchResponse
 from app.retrieval.rrf import rrf_rank
 from app.text import make_snippet
@@ -40,6 +41,9 @@ def _filters_sql(filters: SearchFilters | None, params: list[Any], alias: str = 
     if filters.seniority:
         clauses.append(f"{alias}.seniority = any(%s)")
         params.append(list(filters.seniority))
+    if filters.location_contains:
+        clauses.append(f"{alias}.location ilike %s")
+        params.append(f"%{filters.location_contains}%")
     if filters.posted_within_days:
         clauses.append(f"{alias}.posted_at >= now() - make_interval(days => %s)")
         params.append(filters.posted_within_days)
@@ -127,14 +131,16 @@ def dense_search(
 ) -> list[dict[str, Any]]:
     if not query.strip():
         return []
-    vector = to_vector_literal((embedder or Embedder()).embed_query(query))
+    vector = to_vector_literal((embedder or get_embedder()).embed_query(query))
     params: list[Any] = [vector]
     where = _filters_sql(filters, params)
+    # Do NOT add `, j.id` as a tiebreak here: it makes Postgres sort every row
+    # instead of walking the HNSW index (~200 ms seq scan vs ~5 ms index scan).
     sql = f"""
         select {_BASE_COLUMNS}, 1 - (j.embedding <=> %s::vector) as score
         from jobs j
         where j.embedding is not null {where}
-        order by j.embedding <=> %s::vector, j.id
+        order by j.embedding <=> %s::vector
         limit %s
     """
     # distance param appears twice
@@ -184,7 +190,11 @@ def search(
         by_id.setdefault(row["id"], row)
         dense_rank[row["id"]] = rank
 
-    fused = rrf_rank([list(fts_rank), list(dense_rank)], k=settings.rrf_k)
+    fused = rrf_rank(
+        [list(fts_rank), list(dense_rank)],
+        k=settings.rrf_k,
+        weights=[settings.fusion_fts_weight, settings.fusion_dense_weight],
+    )
     top = fused[:k]
     hits: list[JobHit] = []
     for doc_id, score in top:

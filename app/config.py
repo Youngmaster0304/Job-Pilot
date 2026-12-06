@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dim: int = 384
     embedding_batch_size: int = 64
+    embedding_threads: int = 4
     reranker_model: str = "BAAI/bge-reranker-base"
 
     llm_provider_order: str = "groq,gemini,nvidia,openrouter"
@@ -67,6 +68,8 @@ class Settings(BaseSettings):
     posthog_host: str = "https://us.i.posthog.com"
 
     rrf_k: int = Field(default=60, ge=1)
+    fusion_fts_weight: float = Field(default=0.25, ge=0.0, le=10.0)
+    fusion_dense_weight: float = Field(default=1.0, ge=0.0, le=10.0)
 
     @property
     def provider_order(self) -> list[str]:

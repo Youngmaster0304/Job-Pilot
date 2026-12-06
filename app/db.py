@@ -30,7 +30,20 @@ def get_pool() -> ConnectionPool:
             max_size=8,
             open=True,
             timeout=10,
-            kwargs={"row_factory": dict_row},
+            kwargs={
+                "row_factory": dict_row,
+                # pgvector + prepared statements: a generic plan can fall back to a
+                # sequential scan (~250 ms vs ~5 ms). Disable auto-prepare.
+                "prepare_threshold": None,
+                # ef_search=40 (default) silently capped dense candidates at 40,
+                # so top-100 requests returned 40. Raise it and let filtered HNSW
+                # scans keep looking for matches (pgvector >= 0.8).
+                "options": (
+                    "-c hnsw.ef_search=200 "
+                    "-c hnsw.iterative_scan=strict_order "
+                    "-c plan_cache_mode=force_custom_plan"
+                ),
+            },
         )
     return _pool
 

@@ -14,9 +14,9 @@ __pycache__/
 data/
 *.sqlite3
 eval/results/
-eval/golden_set.jsonl
-eval/golden_set.v1.jsonl
 eval/cache/
+*.log
+corpus_stats.json
 
 # --- Node (frontend, later phases) ---
 node_modules/

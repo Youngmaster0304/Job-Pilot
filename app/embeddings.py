@@ -10,6 +10,7 @@ import argparse
 import sys
 import time
 from collections.abc import Iterable, Sequence
+from functools import lru_cache
 
 from fastembed import TextEmbedding
 
@@ -20,21 +21,25 @@ from app.logging import configure_logging, get_logger, log_event
 logger = get_logger("jobpilot.embeddings")
 
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
-MAX_DOC_CHARS = 1600
+# ONNX CPU throughput scales linearly with tokens (~0.2 ms/char on an i5-13420H),
+# so 600 chars keeps a full corpus embed under ~15 min. Title/skills/location are
+# placed before the description and carry most of the retrieval signal.
+MAX_DOC_CHARS = 600
 
 
 class Embedder:
     """Thin wrapper so tests can substitute deterministic vectors."""
 
-    def __init__(self, model_name: str | None = None) -> None:
+    def __init__(self, model_name: str | None = None, threads: int | None = None) -> None:
         settings = get_settings()
         self.model_name = model_name or settings.embedding_model
+        self._threads = threads or settings.embedding_threads
         self._model: TextEmbedding | None = None
 
     @property
     def model(self) -> TextEmbedding:
         if self._model is None:
-            self._model = TextEmbedding(model_name=self.model_name)
+            self._model = TextEmbedding(model_name=self.model_name, threads=self._threads)
         return self._model
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
@@ -104,7 +109,16 @@ def embed_missing_jobs(limit: int | None = None, batch_size: int | None = None) 
 
 
 def embed_texts(texts: Iterable[str]) -> list[list[float]]:
-    return Embedder().embed_documents(list(texts))
+    return get_embedder().embed_documents(list(texts))
+
+
+@lru_cache(maxsize=1)
+def get_embedder() -> Embedder:
+    """Process-wide singleton: loading the ONNX session costs ~0.5 s.
+
+    A fresh Embedder per search call added ~500 ms p50 latency in the first eval.
+    """
+    return Embedder()
 
 
 def main(argv: list[str] | None = None) -> int:

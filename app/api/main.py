@@ -74,6 +74,7 @@ def search_jobs(
     country: str | None = Query(None, max_length=8),
     remote: bool | None = None,
     seniority: list[str] | None = Query(None),
+    location: str | None = Query(None, max_length=80),
     posted_within_days: int | None = Query(None, ge=1, le=365),
     debug: bool = False,
 ) -> SearchResponse:
@@ -86,6 +87,7 @@ def search_jobs(
         country=country.upper() if country else None,
         remote=remote,
         seniority=seniority,  # type: ignore[arg-type]
+        location_contains=location,
         posted_within_days=posted_within_days,
     )
     return search(q, filters=filters, k=k, mode=mode, with_debug=debug)

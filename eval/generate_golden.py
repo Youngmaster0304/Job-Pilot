@@ -47,6 +47,7 @@ def sample_cards(limit: int = 120, seed: int = 7) -> list[dict]:
                left(description, 220) as snippet
         from jobs
         where status = 'open' and embedding is not null
+        order by id
         """
     )
     rng = random.Random(seed)

@@ -27,22 +27,23 @@ class Settings(BaseSettings):
     embedding_threads: int = 4
     reranker_model: str = "BAAI/bge-reranker-base"
 
-    llm_provider_order: str = "groq,gemini,nvidia,openrouter"
+    # OpenRouter + NVIDIA are primary; Gemini + Groq are fallbacks.
+    llm_provider_order: str = "openrouter,nvidia,gemini,groq"
     groq_api_key: str = ""
     groq_base_url: str = "https://api.groq.com/openai/v1"
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "qwen/qwen3.8-27b"
     gemini_api_key: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.1-flash-lite"
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
-    nvidia_model: str = "meta/llama-3.3-70b-instruct"
+    nvidia_model: str = "minimaxai/minimax-m3.1-flash"
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
+    openrouter_model: str = "nvidia/nemotron-3.5-super-vl:free"
 
     judge_provider: str = "gemini"
-    judge_model: str = "gemini-2.0-flash"
+    judge_model: str = "gemini-3.1-flash-lite"
 
     llm_timeout_seconds: float = 20.0
     llm_max_output_tokens: int = 700

@@ -335,7 +335,12 @@ def write_review(records: list[dict], out_path: Path) -> None:
                 f"{job.get('seniority', '')} | {(job.get('location') or '')[:24]} | {reason[:60]} |"
             )
         lines.append("")
-    out_path.with_name("golden_review.md").write_text("\n".join(lines), encoding="utf-8")
+    review_name = (
+        "golden_review.md"
+        if out_path.name == "golden_set.jsonl"
+        else f"golden_review_{out_path.stem}.md"
+    )
+    out_path.with_name(review_name).write_text("\n".join(lines), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:

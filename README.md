@@ -33,12 +33,14 @@ Hybrid retrieval (Postgres FTS + pgvector), local embeddings, and an LLM layer o
 ```
 
 Local models: `BAAI/bge-small-en-v1.5` via fastembed (ONNX, 384-dim, CPU).
-LLM gateway: `groq → gemini → nvidia → openrouter` (OpenAI-compatible, failover on 429/5xx/timeout, Postgres response cache, per-provider daily token budget).
+LLM gateway: `openrouter → nvidia → gemini → groq` (OpenAI-compatible, failover on 429/5xx/timeout/empty completion, Postgres response cache, per-provider daily token budget). Active free models are set in `.env`; provider lists change, so `.env.example` carries known-good defaults.
 
 ## Quick start
 
 ```bash
 cp .env.example .env          # fill keys you have; none are required for Phase 1 retrieval
+# Optional: keys are kept outside the repo in ~/.secrets/api-keys-secret-file.env
+python scripts/sync_secrets.py
 docker compose up -d db
 python -m venv .venv && .venv/Scripts/activate     # Windows; use source .venv/bin/activate on Linux
 pip install -r requirements.txt

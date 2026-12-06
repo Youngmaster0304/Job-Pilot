@@ -1,4 +1,4 @@
-"""Parsers + normalization, using trimmed fixtures shaped like the real APIs."""
+﻿"""Parsers + normalization, using trimmed fixtures shaped like the real APIs."""
 
 from __future__ import annotations
 
@@ -98,3 +98,74 @@ def test_normalize_dedupes_by_id_last_wins() -> None:
     jobs, _ = normalize_many([raw1, raw2])
     assert len(jobs) == 1
     assert jobs[0].title == "Intern (Updated)"
+
+
+class FakeSmartRecruiters:
+    def __init__(self) -> None:
+        self.list_calls: list[str] = []
+
+    def get_json(self, url: str, params: dict | None = None) -> object:
+        self.list_calls.append(url)
+        return {
+            "totalFound": 2,
+            "content": [
+                {
+                    "id": "1",
+                    "name": "Machine Learning Intern",
+                    "releasedDate": "2026-01-02T03:04:05Z",
+                    "location": {"city": "Bengaluru", "country": "in",
+                                 "fullLocation": "Bengaluru, India", "remote": False},
+                },
+                {
+                    "id": "2",
+                    "name": "Regional Sales Manager",
+                    "releasedDate": "2026-01-02T03:04:05Z",
+                    "location": {"city": "Berlin", "country": "de",
+                                 "fullLocation": "Berlin, Germany", "remote": False},
+                },
+            ],
+        }
+
+    def get_json_many(self, urls: list[str], workers: int = 6, skip_errors: bool = True) -> list[object]:
+        return [
+            {
+                "id": "1",
+                "name": "Machine Learning Intern",
+                "company": {"name": "Swiggy"},
+                "releasedDate": "2026-01-02T03:04:05Z",
+                "location": {"fullLocation": "Bengaluru, India", "remote": False},
+                "postingUrl": "https://jobs.example/1",
+                "typeOfEmployment": {"label": "Internship"},
+                "jobAd": {"sections": {"jobDescription": {"title": "Job Description",
+                                                          "text": "<p>" + "python " * 60 + "</p>"}}},
+            },
+            None,
+        ]
+
+
+def test_smartrecruiters_filters_and_fetches_details() -> None:
+    from app.ingestion import smartrecruiters
+
+    client = FakeSmartRecruiters()
+    raws = smartrecruiters.fetch(client)  # type: ignore[arg-type]
+    # Only the ML intern passes the relevance filter (India + intern), and the
+    # sales role is filtered before the detail call.
+    assert len(raws) == len(smartrecruiters.COMPANIES)
+    assert raws[0].source == "smartrecruiters"
+    assert raws[0].location == "Bengaluru, India"
+    assert "python" in raws[0].description_raw
+    assert all("Machine%20Learning" not in u for u in client.list_calls)
+
+
+def test_smartrecruiters_sections_join_and_relevance() -> None:
+    from app.ingestion import smartrecruiters
+
+    text = smartrecruiters._sections_to_text(
+        {"sections": {"jobDescription": {"title": "Role", "text": "<p>Build</p>"},
+                      "qualifications": {"title": "You", "text": "<li>Python</li>"}}}
+    )
+    assert "Role" in text and "Build" in text and "Python" in text
+    assert smartrecruiters._is_relevant({"name": "Data Engineer", "location": {}})
+    assert smartrecruiters._is_relevant({"name": "Chef", "location": {"fullLocation": "Pune, India"}})
+    assert not smartrecruiters._is_relevant({"name": "Chef", "location": {"fullLocation": "Paris, France"}})
+

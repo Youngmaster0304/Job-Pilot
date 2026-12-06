@@ -11,7 +11,16 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.db import connection, ping
-from app.models import JobDetail, SearchFilters, SearchResponse
+from app.models import (
+    JobDetail,
+    ResumeAnalysis,
+    ResumeAnalyzeRequest,
+    SearchFilters,
+    SearchResponse,
+    TailorResponse,
+)
+from app.resume.analyze import analyze as analyze_resume
+from app.resume.tailor import TailorUnavailable, rewrite_resume
 from app.retrieval.search import search
 
 VERSION = "0.1.0"
@@ -118,6 +127,68 @@ def get_job(job_id: str) -> JobDetail:
         first_seen=row["first_seen"],
         last_seen=row["last_seen"],
     )
+
+
+@app.post("/resume/analyze", response_model=ResumeAnalysis)
+def resume_analyze(request: ResumeAnalyzeRequest) -> ResumeAnalysis:
+    return analyze_resume(request.resume_text, request.jd_text)
+
+
+@app.post("/resume/tailor", response_model=TailorResponse)
+def resume_tailor(request: ResumeAnalyzeRequest) -> TailorResponse:
+    try:
+        return rewrite_resume(request.resume_text, request.jd_text)
+    except TailorUnavailable as exc:
+        raise HTTPException(status_code=503, detail=f"LLM unavailable: {exc}") from exc
+
+
+@app.get("/locations")
+def locations(
+    country: str | None = Query(None, max_length=8),
+    limit: int = Query(100, ge=1, le=500),
+) -> dict:
+    """Countries and cities present in the open corpus, for filter UIs.
+
+    `location` strings are free text from each source, so the city is the first
+    comma-separated token. Counts are per open job, not per posting source.
+    """
+    params: list[object] = []
+    where = "status = 'open'"
+    if country:
+        where += " and country = %s"
+        params.append(country.upper())
+
+    with connection() as conn:
+        countries = conn.execute(
+            f"""
+            select coalesce(country, 'UNKNOWN') as country, count(*) as jobs
+            from jobs where {where}
+            group by 1 order by jobs desc
+            """,
+            params,
+        ).fetchall()
+        cities = conn.execute(
+            f"""
+            select trim(split_part(coalesce(location, ''), ',', 1)) as city,
+                   coalesce(country, 'UNKNOWN') as country,
+                   count(*) as jobs
+            from jobs
+            where {where} and coalesce(location, '') <> ''
+            group by 1, 2
+            having count(*) >= 2
+            order by jobs desc
+            limit %s
+            """,
+            [*params, limit],
+        ).fetchall()
+
+    return {
+        "countries": [{"country": r["country"], "jobs": r["jobs"]} for r in countries],
+        "cities": [
+            {"city": r["city"], "country": r["country"], "jobs": r["jobs"]}
+            for r in cities
+        ],
+    }
 
 
 @app.get("/stats")

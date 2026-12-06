@@ -1,4 +1,4 @@
-"""Entry point: python -m app.ingestion.run --source all
+﻿"""Entry point: python -m app.ingestion.run --source all
 
 Fetches from public JSON APIs, normalizes, upserts, records ingestion_runs.
 """
@@ -15,7 +15,19 @@ import yaml
 
 from app.config import REPO_ROOT, get_settings
 from app.db import init_schema, ping
-from app.ingestion import adzuna, ashby, greenhouse, hn, lever
+from app.ingestion import (
+    adzuna,
+    arbeitnow,
+    ashby,
+    greenhouse,
+    himalayas,
+    hn,
+    jobicy,
+    lever,
+    remotive,
+    remoteok,
+    smartrecruiters,
+)
 from app.ingestion.base import PoliteClient, RawJob
 from app.ingestion.normalize import normalize_many
 from app.ingestion.store import record_run, upsert_jobs
@@ -53,6 +65,18 @@ def _fetch_source(source: str, client: PoliteClient, boards: dict[str, list[dict
         if not jobs:
             notes = "adzuna skipped or returned 0 (keys missing / quota / no results)"
         return jobs, notes
+    if source == "remotive":
+        return remotive.fetch(client), notes
+    if source == "remoteok":
+        return remoteok.fetch(client), notes
+    if source == "himalayas":
+        return himalayas.fetch(client), notes
+    if source == "arbeitnow":
+        return arbeitnow.fetch(client), notes
+    if source == "jobicy":
+        return jobicy.fetch(client), notes
+    if source == "smartrecruiters":
+        return smartrecruiters.fetch(client), notes
     raise ValueError(f"unknown source {source}")
 
 
@@ -126,11 +150,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--source",
         default="all",
-        help="all | greenhouse | lever | ashby | hn | adzuna (comma separated ok)",
+        help=(
+            "all | greenhouse | lever | ashby | hn | adzuna | remotive | remoteok | "
+            "himalayas | arbeitnow | jobicy | smartrecruiters (comma separated ok)"
+        ),
     )
     parser.add_argument("--dry-run", action="store_true", help="fetch+normalize, no DB writes")
     args = parser.parse_args(argv)
-    known = {"greenhouse", "lever", "ashby", "hn", "adzuna"}
+    known = {
+        "greenhouse",
+        "lever",
+        "ashby",
+        "hn",
+        "adzuna",
+        "remotive",
+        "remoteok",
+        "himalayas",
+        "arbeitnow",
+        "jobicy",
+        "smartrecruiters",
+    }
     if args.source == "all":
         sources = sorted(known)
     else:

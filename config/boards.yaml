@@ -18,6 +18,12 @@ greenhouse:
 - token: datadog
   name: Datadog
   jobs: 392
+- token: elastic
+  name: Elastic
+  jobs: 366
+- token: canonical
+  name: Canonical
+  jobs: 318
 - token: samsara
   name: Samsara
   jobs: 291
@@ -123,6 +129,9 @@ greenhouse:
 - token: turing
   name: Turing
   jobs: 31
+- token: sumologic
+  name: Sumologic
+  jobs: 28
 - token: nextdoor
   name: Nextdoor
   jobs: 26
@@ -131,6 +140,9 @@ greenhouse:
   jobs: 21
 - token: glossier
   name: Glossier
+  jobs: 14
+- token: piedpiper
+  name: Piedpiper
   jobs: 14
 - token: slice
   name: Slice
@@ -146,6 +158,9 @@ greenhouse:
   jobs: 6
 - token: sendbird
   name: Sendbird
+  jobs: 5
+- token: porter
+  name: Porter
   jobs: 5
 - token: medium
   name: Medium
@@ -163,9 +178,15 @@ lever:
 - token: palantir
   name: Palantir
   jobs: 302
+- token: paytm
+  name: Paytm
+  jobs: 184
 - token: spotify
   name: Spotify
   jobs: 110
+- token: meesho
+  name: Meesho
+  jobs: 60
 - token: meesho
   name: Meesho
   jobs: 60
@@ -178,10 +199,19 @@ lever:
 - token: cred
   name: Cred
   jobs: 11
+- token: cred
+  name: Cred
+  jobs: 11
+- token: porter
+  name: Porter
+  jobs: 2
 ashby:
 - token: openai
   name: Openai
   jobs: 884
+- token: snowflake
+  name: Snowflake
+  jobs: 399
 - token: harvey
   name: Harvey
   jobs: 366
@@ -203,6 +233,9 @@ ashby:
 - token: sarvam
   name: Sarvam
   jobs: 47
+- token: thoughtworks
+  name: Thoughtworks
+  jobs: 39
 - token: replit
   name: Replit
   jobs: 38
@@ -212,3 +245,9 @@ ashby:
 - token: warp
   name: Warp
   jobs: 17
+- token: atlan
+  name: Atlan
+  jobs: 9
+- token: navi
+  name: Navi
+  jobs: 4

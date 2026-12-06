@@ -66,6 +66,79 @@ US_MARKERS = (
     "indianapolis",
 )
 
+# Country inference beyond India/US. Only location strings are scanned: city
+# names are ambiguous enough that we do not use the free-text description.
+# US is checked first (above) so ", ca"/", wa" style suffixes win over cities
+# that also exist in Canada (London, Waterloo, ...).
+_OTHER_COUNTRIES: dict[str, tuple[str, ...]] = {
+    "GB": ("united kingdom", "england", "scotland", "wales", "northern ireland",
+           "london", "manchester", "edinburgh", "bristol", "leeds", "glasgow",
+           "cambridge", "oxford", "sheffield", "birmingham"),
+    "DE": ("germany", "deutschland", "berlin", "munich", "münchen", "hamburg",
+           "frankfurt", "cologne", "köln", "stuttgart", "düsseldorf", "dresden",
+           "leipzig", "karlsruhe"),
+    "FR": ("france", "paris", "lyon", "marseille", "toulouse", "bordeaux", "nice"),
+    "NL": ("netherlands", "holland", "amsterdam", "rotterdam", "utrecht",
+           "eindhoven", "the hague", "delft"),
+    "IE": ("ireland", "dublin", "cork", "galway", "limerick"),
+    "CA": ("canada", "toronto", "vancouver", "montreal", "montréal", "ottawa",
+           "calgary", "waterloo", "mississauga", "kitchener"),
+    "AU": ("australia", "sydney", "melbourne", "brisbane", "perth", "adelaide",
+           "canberra", "hobart"),
+    "NZ": ("new zealand", "auckland", "wellington", "christchurch"),
+    "SG": ("singapore",),
+    "JP": ("japan", "tokyo", "osaka", "kyoto", "yokohama", "fukuoka"),
+    "KR": ("south korea", "korea", "seoul", "busan", "incheon"),
+    "HK": ("hong kong", "hongkong"),
+    "TW": ("taiwan", "taipei", "hsinchu"),
+    "CN": ("china", "shanghai", "beijing", "shenzhen", "hangzhou", "guangzhou"),
+    "ES": ("spain", "madrid", "barcelona", "valencia", "seville", "bilbao"),
+    "IT": ("italy", "milan", "milano", "rome", "roma", "turin", "torino", "bologna"),
+    "PT": ("portugal", "lisbon", "lisboa", "porto"),
+    "CH": ("switzerland", "zurich", "zürich", "geneva", "basel", "lausanne", "bern"),
+    "AT": ("austria", "vienna", "wien", "graz", "linz"),
+    "BE": ("belgium", "brussels", "bruxelles", "antwerp", "ghent", "leuven"),
+    "SE": ("sweden", "stockholm", "gothenburg", "malmö", "malmo"),
+    "NO": ("norway", "oslo", "bergen", "trondheim"),
+    "DK": ("denmark", "copenhagen", "københavn", "aarhus"),
+    "FI": ("finland", "helsinki", "espoo", "tampere"),
+    "PL": ("poland", "warsaw", "warszawa", "krakow", "kraków", "wroclaw",
+           "gdańsk", "gdansk", "poznan"),
+    "CZ": ("czech", "czechia", "prague", "praha", "brno"),
+    "HU": ("hungary", "budapest", "debrecen"),
+    "RO": ("romania", "bucharest", "bucurești", "cluj"),
+    "GR": ("greece", "athens", "athina", "thessaloniki"),
+    "UA": ("ukraine", "kyiv", "kiev", "lviv", "kharkiv"),
+    "TR": ("turkey", "türkiye", "istanbul", "ankara", "izmir"),
+    "IL": ("israel", "tel aviv", "jerusalem", "haifa", "herzliya"),
+    "AE": ("united arab emirates", "uae", "dubai", "abu dhabi", "sharjah"),
+    "SA": ("saudi arabia", "riyadh", "jeddah", "dammam"),
+    "EG": ("egypt", "cairo", "alexandria"),
+    "NG": ("nigeria", "lagos", "abuja"),
+    "KE": ("kenya", "nairobi"),
+    "ZA": ("south africa", "cape town", "johannesburg", "durban", "pretoria"),
+    "BR": ("brazil", "brasil", "são paulo", "sao paulo", "rio de janeiro",
+           "belo horizonte", "brasilia"),
+    "MX": ("mexico", "méxico", "mexico city", "guadalajara", "monterrey"),
+    "AR": ("argentina", "buenos aires", "cordoba", "córdoba"),
+    "CO": ("colombia", "bogota", "bogotá", "medellin", "medellín"),
+    "CL": ("chile", "santiago"),
+    "PE": ("peru", "lima"),
+    "ID": ("indonesia", "jakarta", "bandung", "surabaya"),
+    "MY": ("malaysia", "kuala lumpur", "penang", "johor"),
+    "TH": ("thailand", "bangkok", "chiang mai"),
+    "VN": ("vietnam", "ho chi minh", "hanoi", "da nang"),
+    "PH": ("philippines", "manila", "cebu", "makati"),
+}
+
+_OTHER_COUNTRY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    (
+        code,
+        re.compile(r"(?<![a-z])(" + "|".join(re.escape(m) for m in markers) + r")(?![a-z])"),
+    )
+    for code, markers in _OTHER_COUNTRIES.items()
+]
+
 _SENIORITY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("intern", re.compile(r"\b(intern|internship|trainee|co-?op)\b", re.I)),
     (
@@ -150,7 +223,13 @@ def detect_country(location: str | None, remote: bool, description: str = "") ->
         return "IN"
     if any(marker in loc for marker in US_MARKERS):
         return "US"
-    if not loc:
+    if re.search(r"\b(usa|u\.s\.a?\.?|us)\b", loc):
+        return "US"
+    if loc:
+        for code, pattern in _OTHER_COUNTRY_PATTERNS:
+            if pattern.search(loc):
+                return code
+    else:
         # No location: only use description when it clearly names India.
         if INDIA_RE.search(description[:600]):
             return "IN"

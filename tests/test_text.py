@@ -81,3 +81,16 @@ def test_make_snippet_truncates_on_word_boundary() -> None:
     snippet = make_snippet("word " * 100, max_chars=40)
     assert len(snippet) <= 42
     assert snippet.endswith("…")
+
+
+def test_detect_country_worldwide() -> None:
+    assert detect_country("Berlin, Germany", False) == "DE"
+    assert detect_country("London, UK", False) == "GB"
+    assert detect_country("Toronto, ON", False) == "CA"
+    assert detect_country("Singapore", False) == "SG"
+    assert detect_country("Bengaluru, India", False) == "IN"
+    assert detect_country("Remote - US", True) == "US"
+    assert detect_country("Remote", True) == "REMOTE"
+    assert detect_country("", False) is None
+    # US state suffix must win over a same-named city elsewhere.
+    assert detect_country("Cambridge, MA", False) == "US"

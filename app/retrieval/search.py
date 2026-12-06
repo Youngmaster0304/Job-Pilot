@@ -20,6 +20,28 @@ from app.text import make_snippet
 
 Mode = Literal["hybrid", "fts", "dense"]
 
+# Indian cities are spelled several ways across boards; treat them as equal.
+CITY_ALIASES: dict[str, tuple[str, ...]] = {
+    "bangalore": ("bangalore", "bengaluru"),
+    "bengaluru": ("bengaluru", "bangalore"),
+    "gurgaon": ("gurgaon", "gurugram"),
+    "gurugram": ("gurugram", "gurgaon"),
+    "bombay": ("bombay", "mumbai"),
+    "mumbai": ("mumbai", "bombay"),
+    "calcutta": ("calcutta", "kolkata"),
+    "kolkata": ("kolkata", "calcutta"),
+    "madras": ("madras", "chennai"),
+    "chennai": ("chennai", "madras"),
+    "cochin": ("cochin", "kochi"),
+    "kochi": ("kochi", "cochin"),
+    "trivandrum": ("trivandrum", "thiruvananthapuram"),
+    "thiruvananthapuram": ("thiruvananthapuram", "trivandrum"),
+    "mysore": ("mysore", "mysuru"),
+    "mysuru": ("mysuru", "mysore"),
+    "vizag": ("vizag", "visakhapatnam"),
+    "visakhapatnam": ("visakhapatnam", "vizag"),
+}
+
 _BASE_COLUMNS = """
     j.id, j.title, j.company, j.location, j.country, j.remote, j.seniority,
     j.skills, j.url, j.posted_at, left(j.description, 800) as description_snip
@@ -42,8 +64,11 @@ def _filters_sql(filters: SearchFilters | None, params: list[Any], alias: str = 
         clauses.append(f"{alias}.seniority = any(%s)")
         params.append(list(filters.seniority))
     if filters.location_contains:
-        clauses.append(f"{alias}.location ilike %s")
-        params.append(f"%{filters.location_contains}%")
+        needle = filters.location_contains.strip()
+        spellings = CITY_ALIASES.get(needle.lower(), (needle,))
+        ors = " or ".join(f"{alias}.location ilike %s" for _ in spellings)
+        clauses.append(f"({ors})")
+        params.extend(f"%{s}%" for s in spellings)
     if filters.posted_within_days:
         clauses.append(f"{alias}.posted_at >= now() - make_interval(days => %s)")
         params.append(filters.posted_within_days)

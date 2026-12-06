@@ -105,6 +105,32 @@ class PoliteClient:
         assert last_error is not None
         raise last_error
 
+    def get_json_many(
+        self,
+        urls: list[str],
+        workers: int = 6,
+        skip_errors: bool = True,
+    ) -> list[Any | None]:
+        """Fetch several JSON documents with bounded concurrency.
+
+        httpx.Client is thread-safe; the fixed worker cap keeps us polite.
+        Failed URLs map to None when skip_errors is true, otherwise raise.
+        """
+        from concurrent.futures import ThreadPoolExecutor
+
+        def one(url: str) -> Any | None:
+            try:
+                return self.get_json(url)
+            except Exception:
+                if skip_errors:
+                    return None
+                raise
+
+        if not urls:
+            return []
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            return list(pool.map(one, urls))
+
     def get_text(self, url: str) -> str:
         response = self._client.get(url)
         response.raise_for_status()

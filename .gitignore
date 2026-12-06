@@ -17,6 +17,9 @@ eval/results/
 eval/cache/
 *.log
 corpus_stats.json
+samples/tailored_*
+samples/*.docx
+samples/*.pdf
 
 # --- Node (frontend, later phases) ---
 node_modules/

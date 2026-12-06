@@ -9,8 +9,11 @@ Rules: free tiers only · evals before optimization · report real numbers · st
 |---|---|
 | Scaffold + typed config + JSON logging | done |
 | Postgres schema (jobs, FTS, pgvector HNSW, cache, usage, eval_runs) | done |
-| Board discovery (`scripts/validate_boards.py`) | done — 70 valid boards |
-| Connectors: Greenhouse, Lever, Ashby, HN, Adzuna | done (Adzuna blocked: no keys) |
+| Board discovery (`scripts/validate_boards.py`) | done — 83 valid boards |
+| Connectors: Greenhouse, Lever, Ashby, HN, Adzuna | done (Adzuna blocked: no app_id) |
+| Worldwide connectors: SmartRecruiters, Remotive, RemoteOK, Himalayas, Arbeitnow, Jobicy | done |
+| Location coverage: `GET /locations`, country/city filters | done |
+| Resume tailoring: parse, ATS gap score, grounded rewrite, DOCX | done |
 | Normalization: seniority, skills, remote, country, content_hash | done |
 | Upsert with hash-based re-embed contract | done |
 | Local embeddings (fastembed bge-small, 384d) | done |

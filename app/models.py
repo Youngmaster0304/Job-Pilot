@@ -82,3 +82,49 @@ class IngestStats(BaseModel):
     skipped: int = 0
     errors: int = 0
     notes: str = ""
+
+
+class ParsedResume(BaseModel):
+    contact: list[str] = Field(default_factory=list)
+    title: str = ""
+    sections: dict[str, list[str]] = Field(default_factory=dict)
+    section_order: list[str] = Field(default_factory=list)
+    raw_text: str = ""
+
+
+class ResumeAnalysis(BaseModel):
+    score: int = 0
+    skill_coverage: float = 0.0
+    keyword_coverage: float = 0.0
+    jd_seniority: Seniority = "unknown"
+    resume_skills: list[str] = Field(default_factory=list)
+    jd_skills: list[str] = Field(default_factory=list)
+    matched_skills: list[str] = Field(default_factory=list)
+    missing_skills: list[str] = Field(default_factory=list)
+    keywords_matched: list[str] = Field(default_factory=list)
+    keywords_missing: list[str] = Field(default_factory=list)
+    advice: list[str] = Field(default_factory=list)
+
+
+class BulletRewrite(BaseModel):
+    section: str
+    original: str
+    revised: str
+    reason: str = ""
+    supported: bool = True
+
+
+class TailorResponse(BaseModel):
+    analysis_before: ResumeAnalysis
+    analysis_after: ResumeAnalysis
+    summary: str = ""
+    rewrites: list[BulletRewrite] = Field(default_factory=list)
+    unsupported_claims: list[str] = Field(default_factory=list)
+    final_text: str = ""
+    provider: str = ""
+    model: str = ""
+
+
+class ResumeAnalyzeRequest(BaseModel):
+    resume_text: str = Field(min_length=50, max_length=80_000)
+    jd_text: str = Field(min_length=30, max_length=40_000)

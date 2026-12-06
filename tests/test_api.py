@@ -59,3 +59,35 @@ def test_search_returns_typed_payload(monkeypatch) -> None:
     assert body["results"][0]["title"] == "ML Intern"
     assert body["results"][0]["skills"] == ["python", "pytorch"]
     assert response.headers["X-Response-Time-ms"]
+
+
+def test_locations_returns_countries_and_cities(monkeypatch) -> None:
+    class FakeCursor:
+        def __init__(self, rows: list[dict]) -> None:
+            self.rows = rows
+
+        def fetchall(self) -> list[dict]:
+            return self.rows
+
+    class FakeConn:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def execute(self, sql: str, params=None):  # noqa: ANN001
+            self.calls += 1
+            if "country, count(*) as jobs" in sql and "group by 1" in sql:
+                return FakeCursor([{"country": "IN", "jobs": 900}, {"country": "US", "jobs": 200}])
+            return FakeCursor([{"city": "Bengaluru", "country": "IN", "jobs": 120}])
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(api, "connection", lambda: FakeConn())
+    response = client.get("/locations", params={"country": "in"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["countries"][0] == {"country": "IN", "jobs": 900}
+    assert body["cities"][0]["city"] == "Bengaluru"

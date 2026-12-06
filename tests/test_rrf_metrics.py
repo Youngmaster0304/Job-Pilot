@@ -55,3 +55,13 @@ def test_recall_and_mrr() -> None:
     assert recall_at_k(["x", "y"], judgments, 10) == 0.0
     assert mrr(["x", "b"], judgments) == pytest.approx(0.5)
     assert mrr(["x", "y"], judgments) == 0.0
+
+
+def test_location_filter_expands_city_aliases() -> None:
+    from app.models import SearchFilters
+    from app.retrieval.search import _filters_sql
+
+    params: list[object] = []
+    where = _filters_sql(SearchFilters(location_contains="Bangalore"), params)
+    assert where.lower().count("location ilike") == 2
+    assert params == ["%bangalore%", "%bengaluru%"]

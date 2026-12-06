@@ -12,8 +12,9 @@ Hybrid retrieval (Postgres FTS + pgvector), local embeddings, and an LLM layer o
 ```
                  ┌──────────────────────────────────────────────┐
                  │  Public JSON APIs (no scraping)              │
-                 │  Greenhouse · Lever · Ashby · HN (Algolia)    │
-                 │  Adzuna India (keys required)                │
+                 │  Greenhouse · Lever · Ashby · SmartRecruiters │
+                 │  HN · Remotive · RemoteOK · Himalayas        │
+                 │  Arbeitnow · Jobicy · Adzuna (keys required) │
                  └───────────────────┬──────────────────────────┘
                                      │ fetch + normalize
                                      ▼
@@ -80,9 +81,33 @@ curl http://localhost:8011/ready
 |---|---|
 | `GET /health` | liveness |
 | `GET /ready` | DB reachable + at least one embedded job |
-| `GET /search?q=&k=&mode=&country=&remote=&seniority=&posted_within_days=` | hybrid search (`mode=fts\|dense\|hybrid` for debugging) |
+| `GET /search?q=&k=&mode=&country=&remote=&seniority=&location=&posted_within_days=` | hybrid search (`mode=fts\|dense\|hybrid` for debugging) |
 | `GET /jobs/{id}` | full normalized job |
+| `GET /locations?country=&limit=` | countries and cities present in the corpus (for filter UIs) |
 | `GET /stats` | counts by source/seniority/shortfall |
+| `POST /resume/analyze` | ATS gap report for resume vs JD |
+| `POST /resume/tailor` | grounded rewrite + before/after scores |
+
+Search works worldwide by default: omit `country`/`location` for all countries,
+pass `country=IN` for India, and `location=Bengaluru` (or any city substring) to
+narrow to one city.
+
+## Resume tailoring
+
+Parses PDF/DOCX/TXT, scores skill + keyword coverage against a JD, and rewrites
+bullets with a grounding check that rejects invented numbers, skills, or scope.
+
+```bash
+# analysis only, no LLM call
+python -m app.resume.cli --resume me.pdf --job-id greenhouse:123 --no-llm
+
+# full rewrite: prints JSON, writes DOCX + text
+python -m app.resume.cli --resume me.pdf --job-id greenhouse:123 \
+  --out tailored.docx --text-out tailored.txt --json-out result.json
+```
+
+The rewrite is conservative by design: unsupported lines stay unchanged and are
+listed under `unsupported_claims`.
 
 ## Data sources and terms
 
@@ -92,6 +117,12 @@ curl http://localhost:8011/ready
 | Lever | `api.lever.co/v0/postings/{token}?mode=json` | none | public postings API |
 | Ashby | `api.ashbyhq.com/posting-api/job-board/{token}` | none | public job board API |
 | HN Who's Hiring | `hn.algolia.com/api/v1` | none | public Algolia mirror; heuristic parsing |
+| SmartRecruiters | `api.smartrecruiters.com/v1/companies/{company}/postings` | none | public postings API; per-company list + detail |
+| Remotive | `remotive.com/api/remote-jobs` | none | remote, global |
+| RemoteOK | `remoteok.com/api` | none | remote, global |
+| Himalayas | `himalayas.app/jobs/api` | none | remote, global |
+| Arbeitnow | `arbeitnow.com/api/job-board-api` | none | Europe-heavy |
+| Jobicy | `jobicy.com/api/v2/remote-jobs` | none | remote, global |
 | Adzuna India | `api.adzuna.com/v1/api/jobs/in/search/{page}` | free app_id/key | skipped when keys absent |
 
 No scraping of LinkedIn, Naukri, Internshala or any site that forbids it. Board tokens are discovered by probing public endpoints (`scripts/validate_boards.py`), not hardcoded guesses.
@@ -101,8 +132,12 @@ No scraping of LinkedIn, Naukri, Internshala or any site that forbids it. Board 
 Measured on **2026-12-06** with 60 auto-drafted queries (labels are heuristic
 and flagged `needs_review=true`; treat as provisional until human review).
 
-Corpus: 11,676 jobs, all embedded — Greenhouse 8,184 · Ashby 2,057 · Lever 1,324 ·
-HN Who's Hiring 111. 530 are India-located and 747 are intern/entry level.
+Corpus: **14,253 jobs, all embedded** — Greenhouse 8,915 · Ashby 2,508 · Lever 1,509 ·
+Arbeitnow 596 · SmartRecruiters 430 · HN 111 · RemoteOK 99 · Jobicy 50 ·
+Himalayas 20 · Remotive 15. Coverage spans 40+ country labels: US 7,050 ·
+(unlabelled 1,689) · India 906 · UK 785 · remote-only 549 · Canada 362 ·
+Germany 358 · Singapore 307 · Ireland 306 · Japan 246 · France 221. 980 are
+intern/entry level (39 India-located).
 
 | mode | nDCG@10 | Recall@10 | Recall@50 | MRR | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|

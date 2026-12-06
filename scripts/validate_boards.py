@@ -47,6 +47,9 @@ CANDIDATES: dict[str, list[str]] = {
         "practo", "purplle", "rebel-foods", "rupee-redesign", "sarvam",
         "smallcase", "spinny", "turing", "urban-company", "yellow-ai",
         "zeta", "iit-bombay", "nference", "observeai", "arcesium",
+        "porter", "navi", "atlan", "thoughtworks", "elastic", "canonical",
+        "snowflake", "sumologic", "piedpiper", "paytm", "bosch", "siemens",
+        "schneider-electric", "philips", "walmart", "target", "lowes",
     ],
     "lever": [
         "figma", "postman", "cred", "zomato", "meesho", "netflix", "spotify",
@@ -59,7 +62,9 @@ CANDIDATES: dict[str, list[str]] = {
         "freshworks", "razorpay", "swiggy", "flipkart", "phonepe",
         "groww", "jupiter", "navi", "darwinbox", "hasura", "innovaccer",
         "lenskart", "practo", "smallcase", "spinny", "urban-company",
-        "zeta", "arcesium", "nference",
+        "zeta", "arcesium", "nference", "paytm", "porter", "thoughtworks",
+        "atlan", "zepto", "meesho", "cred", "slice", "browserstack",
+        "postman", "chargebee", "yellow-ai", "innovaccer", "navi",
     ],
     "ashby": [
         "openai", "linear", "ramp", "vercel", "cursor", "notion", "clay",
@@ -67,6 +72,8 @@ CANDIDATES: dict[str, list[str]] = {
         "vanta", "warp", "raycast", "mercury", "deel", "rippling",
         "sarvam", "krutrim", "postman", "browserstack", "chargebee",
         "hasura", "innovaccer", "smallcase", "zeta", "nference",
+        "thoughtworks", "atlan", "navi", "snowflake", "porter", "paytm",
+        "elastic", "canonical", "sumologic", "piedpiper", "glance",
     ],
 }
 

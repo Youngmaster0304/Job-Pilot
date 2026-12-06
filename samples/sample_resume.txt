@@ -1,0 +1,30 @@
+Aarav Mehta
+Bengaluru, India | aarav.mehta@example.com | +91 90000 00000 | github.com/aaravmehta
+
+SUMMARY
+Final-year Computer Science student focused on backend systems and applied machine learning.
+
+SKILLS
+Languages: Python, Java, SQL, JavaScript
+ML: PyTorch, scikit-learn, pandas, NumPy
+Tools: Docker, Git, Linux, FastAPI, PostgreSQL
+
+EXPERIENCE
+Machine Learning Intern, Fintrail Technologies (Jan 2025 - Jun 2025)
+- Built a transaction fraud classifier with scikit-learn and pandas on 40,000 labelled records
+- Packaged the model behind a FastAPI endpoint and Docker image used by 2 internal services
+
+Teaching Assistant, Data Structures, PES University (Aug 2024 - Dec 2024)
+- Ran weekly lab sessions for 60 second-year students and graded 5 assignments
+
+PROJECTS
+JobPilot - Hybrid Job Search
+- Built a Python service combining PostgreSQL full-text search and vector embeddings for job retrieval
+- Wrote an evaluation harness measuring nDCG, Recall and MRR over 60 queries
+
+EDUCATION
+B.Tech Computer Science, PES University (2026)
+CGPA: 8.6/10
+
+CERTIFICATIONS
+- DeepLearning.AI Machine Learning Specialization

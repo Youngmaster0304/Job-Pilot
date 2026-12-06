@@ -27,6 +27,9 @@ services:
       - .env
     environment:
       DATABASE_URL: postgresql://jobpilot:jobpilot@db:5432/jobpilot
+      # Local Supabase Kong runs on the host; the container must not use
+      # localhost (that would be the container itself).
+      SUPABASE_URL: http://host.docker.internal:54321
     ports:
       # 8000 is commonly taken; override with API_PORT if needed.
       - "${API_PORT:-8011}:8000"

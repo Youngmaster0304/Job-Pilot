@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/* JobPilot design tokens — from the ui-ux-pro-max design system:
+   flat design, professional blue + success green, Fira Code / Fira Sans.
+   No shadows: separation comes from 1px borders (flat design rule). */
+@theme {
+  --color-primary: #0369a1;
+  --color-primary-deep: #0c4a6e;
+  --color-secondary: #0ea5e9;
+  --color-accent: #16a34a;
+  --color-accent-ink: #000000;
+  --color-surface: #f0f9ff;
+  --color-ink: #0c4a6e;
+  --color-card: #ffffff;
+  --color-muted: #e7eff5;
+  --color-muted-ink: #475569;
+  --color-line: #bae6fd;
+  --color-danger: #dc2626;
+  --color-danger-ink: #ffffff;
+
+  --font-sans: var(--font-fira-sans), "Fira Sans", ui-sans-serif, sans-serif;
+  --font-mono: var(--font-fira-code), "Fira Code", ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* Flat design: focus must stay visible for keyboard users (a11y priority 1). */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+button,
+[role="button"],
+a {
+  cursor: pointer;
+}
+
+/* Page-load choreography: one staggered reveal, not scattered micro-motion. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  opacity: 0;
+  animation: fade-up 0.55s ease forwards;
+}
+
+.reveal-1 { animation-delay: 0.05s; }
+.reveal-2 { animation-delay: 0.15s; }
+.reveal-3 { animation-delay: 0.25s; }
+.reveal-4 { animation-delay: 0.35s; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    animation: none;
+    transform: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

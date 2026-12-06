@@ -62,6 +62,14 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     rate_limit_per_minute: int = 60
 
+    # --- Supabase Auth (Phase A). All optional; auth endpoints return 503 when unset. ---
+    supabase_url: str = ""                      # e.g. https://xyz.supabase.co
+    supabase_jwks_url: str = ""                 # default: {supabase_url}/.well-known/jwks.json
+    supabase_jwt_secret: str = ""               # HS256 fallback (local tests); prefer JWKS
+    supabase_service_role_key: str = ""         # server-side only; account deletion only
+    google_client_id: str = ""                  # OAuth: scopes openid/email/profile ONLY
+    google_client_secret: str = ""
+
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
     langfuse_host: str = "https://cloud.langfuse.com"
@@ -79,6 +87,16 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def effective_jwks_url(self) -> str:
+        if self.supabase_jwks_url:
+            return self.supabase_jwks_url
+        if self.supabase_url:
+            # Supabase serves JWKS under the auth API path:
+            # {project_url}/auth/v1/.well-known/jwks.json
+            return self.supabase_url.rstrip("/") + "/auth/v1/.well-known/jwks.json"
+        return ""
 
     def provider_conf(self, name: str) -> tuple[str, str, str] | None:
         """Return (base_url, api_key, model) for a provider, or None if unset."""

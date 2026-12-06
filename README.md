@@ -141,9 +141,15 @@ intern/entry level (39 India-located).
 
 | mode | nDCG@10 | Recall@10 | Recall@50 | MRR | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|
-| FTS (`ts_rank_cd`) | 0.2259 | 0.1546 | 0.1546 | 0.3352 | 11 | 504 |
-| Dense (pgvector cosine) | 0.4863 | 0.4041 | 0.4041 | 0.5511 | 80 | 150 |
-| **Hybrid (weighted RRF)** | **0.4988** | **0.4147** | **0.4147** | **0.5681** | 106 | 768 |
+| FTS (`ts_rank_cd`) | 0.1967 | 0.1311 | 0.1311 | 0.2895 | 10.1 | 991 |
+| Dense (pgvector cosine) | 0.4125 | 0.3267 | 0.3267 | 0.4768 | 65.5 | 78 |
+| **Hybrid (weighted RRF)** | **0.4279** | **0.3450** | **0.3450** | **0.4973** | 87 | 1031 |
+
+Re-run on **2026-12-06** against the 14,253-job corpus (same 60 golden queries).
+Scores are lower than the 11,676-job run (hybrid 0.4988) because 2,577 more
+jobs act as distractors for the same labels — `scripts/check_golden_ids.py`
+confirms all 1,025 judged ids (335 positive) are still present, so the drop is
+competition, not lost judgments. The ordering FTS < dense < hybrid is unchanged.
 
 What was measured, in order:
 1. Equal-weight RRF: nDCG@10 0.3877 — **worse than dense**, because weak FTS

@@ -9,6 +9,8 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.account import router as account_router
+from app.api.auth import UserDep
 from app.config import get_settings
 from app.db import connection, ping
 from app.models import (
@@ -32,11 +34,12 @@ app = FastAPI(
 )
 
 settings = get_settings()
+app.include_router(account_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list or ["http://localhost:3000"],
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -130,12 +133,12 @@ def get_job(job_id: str) -> JobDetail:
 
 
 @app.post("/resume/analyze", response_model=ResumeAnalysis)
-def resume_analyze(request: ResumeAnalyzeRequest) -> ResumeAnalysis:
+def resume_analyze(request: ResumeAnalyzeRequest, user_id: UserDep) -> ResumeAnalysis:
     return analyze_resume(request.resume_text, request.jd_text)
 
 
 @app.post("/resume/tailor", response_model=TailorResponse)
-def resume_tailor(request: ResumeAnalyzeRequest) -> TailorResponse:
+def resume_tailor(request: ResumeAnalyzeRequest, user_id: UserDep) -> TailorResponse:
     try:
         return rewrite_resume(request.resume_text, request.jd_text)
     except TailorUnavailable as exc:

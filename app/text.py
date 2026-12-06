@@ -1,0 +1,205 @@
+"""Text normalization, seniority inference, location/remote detection, skills."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+from selectolax.parser import HTMLParser
+
+from app.config import REPO_ROOT
+
+_WS_RE = re.compile(r"[ \t\u00a0]+")
+_NL_RE = re.compile(r"\n{3,}")
+
+INDIA_MARKERS = (
+    "india",
+    "bengaluru",
+    "bangalore",
+    "hyderabad",
+    "pune",
+    "chennai",
+    "mumbai",
+    "delhi",
+    "new delhi",
+    "noida",
+    "gurgaon",
+    "gurugram",
+    "kolkata",
+    "ahmedabad",
+    "jaipur",
+    "indore",
+    "kochi",
+    "cochin",
+    "coimbatore",
+    "chandigarh",
+    "trivandrum",
+    "thiruvananthapuram",
+    "mysore",
+    "mysuru",
+    "nagpur",
+    "bhubaneswar",
+    "vizag",
+    "visakhapatnam",
+    "remote - india",
+    "remote (india)",
+)
+
+US_MARKERS = (
+    "united states",
+    ", ca",
+    ", ny",
+    ", wa",
+    ", tx",
+    ", ma",
+    "san francisco",
+    "new york",
+    "seattle",
+    "austin",
+    "boston",
+    "bay area",
+    "palo alto",
+    "mountain view",
+)
+
+_SENIORITY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("intern", re.compile(r"\b(intern|internship|trainee|co-?op)\b", re.I)),
+    (
+        "entry",
+        re.compile(
+            r"\b(new grad|new graduate|graduate|fresher|junior|jr\.?|entry[- ]level|"
+            r"associate software|software engineer i\b|engineer i\b|sde[- ]?1\b|"
+            r"0[-–]2 years?|0[-–]1 years?)\b",
+            re.I,
+        ),
+    ),
+    (
+        "senior",
+        re.compile(
+            r"\b(senior|sr\.?|staff|principal|lead|head of|manager|architect|"
+            r"engineer (iii|iv|v)\b|sde[- ]?[3-9]\b|distinguished)\b",
+            re.I,
+        ),
+    ),
+    ("mid", re.compile(r"\b(mid[- ]level|engineer ii\b|sde[- ]?2\b|2\+? years?)\b", re.I)),
+]
+
+_YEARS_RE = re.compile(r"(\d{1,2})\s*\+?\s*(?:to\s*\d{1,2}\s*)?years?", re.I)
+
+
+def strip_html(html: str) -> str:
+    if not html:
+        return ""
+    if "<" not in html:
+        return normalize_ws(html)
+    try:
+        tree = HTMLParser(html)
+        for node in tree.css("script,style"):
+            node.decompose()
+        text = tree.body.text(separator="\n") if tree.body else tree.text(separator="\n")
+    except Exception:
+        text = re.sub(r"<[^>]+>", " ", html)
+    return normalize_ws(text)
+
+
+def normalize_ws(text: str) -> str:
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = _WS_RE.sub(" ", text)
+    text = "\n".join(line.strip() for line in text.split("\n"))
+    text = _NL_RE.sub("\n\n", text)
+    return text.strip()
+
+
+def content_hash(title: str, company: str, description: str) -> str:
+    key = f"{title.strip().lower()}|{company.strip().lower()}|{normalize_ws(description).lower()}"
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
+def infer_seniority(title: str, description: str = "") -> str:
+    for label, pattern in _SENIORITY_PATTERNS:
+        if pattern.search(title):
+            return label
+    # Fall back to explicit years-of-experience requirements in the description.
+    match = _YEARS_RE.search(description[:4000])
+    if match:
+        years = int(match.group(1))
+        if years <= 2:
+            return "entry"
+        if years >= 6:
+            return "senior"
+        return "mid"
+    return "unknown"
+
+
+def detect_remote(location: str | None, description: str = "", title: str = "") -> bool:
+    hay = f"{location or ''} {title}".lower()
+    if "remote" in hay or "work from home" in hay or "wfh" in hay:
+        return True
+    if re.search(r"\b(remote|fully remote|work from home)\b", description[:3000], re.I):
+        return True
+    return False
+
+
+def detect_country(location: str | None, remote: bool, description: str = "") -> str | None:
+    hay = (location or "").lower()
+    if not hay:
+        hay = description[:500].lower()
+    if any(marker in hay for marker in INDIA_MARKERS):
+        return "IN"
+    if any(marker in hay for marker in US_MARKERS):
+        return "US"
+    if remote:
+        return "REMOTE"
+    return None
+
+
+@lru_cache(maxsize=1)
+def _skill_index() -> tuple[dict[str, list[re.Pattern[str]]], dict[str, str]]:
+    path = REPO_ROOT / "config" / "skills.yaml"
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))["skills"]
+    patterns: dict[str, list[re.Pattern[str]]] = {}
+    canonical: dict[str, str] = {}
+    for canonical_name, aliases in data.items():
+        canonical[canonical_name] = canonical_name
+        compiled = []
+        for alias in aliases or []:
+            escaped = re.escape(alias.lower())
+            # Word-ish boundaries that still work for c++, c, ci/cd, node.js.
+            compiled.append(re.compile(rf"(?<![\w+]){escaped}(?![\w+])", re.I))
+        patterns[canonical_name] = compiled
+    return patterns, canonical
+
+
+def extract_skills(text: str, limit: int = 30) -> list[str]:
+    """Return canonical skills found in text, most-specific first (stable order)."""
+    if not text:
+        return []
+    patterns, _ = _skill_index()
+    found: list[str] = []
+    for name, pats in patterns.items():
+        if any(p.search(text) for p in pats):
+            found.append(name)
+    # Drop `c` if `cpp` matched (avoid noise from "c" in prose).
+    if "cpp" in found and "c" in found:
+        found.remove("c")
+    return found[:limit]
+
+
+def make_snippet(description: str, max_chars: int = 240) -> str:
+    text = normalize_ws(description).replace("\n", " ")
+    if len(text) <= max_chars:
+        return text
+    cut = text[:max_chars]
+    if " " in cut:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip(" ,.;:") + "…"
+
+
+def truncate_words(text: str, max_words: int) -> str:
+    words = text.split()
+    if len(words) <= max_words:
+        return text
+    return " ".join(words[:max_words]) + "…"
